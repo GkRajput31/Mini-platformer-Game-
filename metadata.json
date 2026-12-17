@@ -1,0 +1,6 @@
+{
+  "name": "Kestrel",
+  "description": "Precision 2D platformer with tactical power-ups, an interactive level editor, community level sharing, and live speedrun leaderboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

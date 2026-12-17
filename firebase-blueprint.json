@@ -1,0 +1,324 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public player profile for community attribution and global rankings (no PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "totalClears": {
+          "type": "integer"
+        },
+        "levelsPublished": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "totalClears", "levelsPublished", "createdAt", "updatedAt"]
+    },
+    "CommunityLevel": {
+      "title": "CommunityLevel",
+      "description": "Player-created platformer level shared to the online community.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["Easy", "Medium", "Hard", "Expert"]
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["dawn", "noon", "dusk", "night"]
+        },
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "tiles": {
+          "type": "string",
+          "minLength": 300,
+          "maxLength": 4000
+        },
+        "enemies": {
+          "type": "array"
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "isVerified": {
+          "type": "boolean"
+        },
+        "playsCount": {
+          "type": "integer"
+        },
+        "likesCount": {
+          "type": "integer"
+        },
+        "clearsCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "authorId",
+        "authorName",
+        "title",
+        "description",
+        "difficulty",
+        "theme",
+        "width",
+        "height",
+        "tiles",
+        "enemies",
+        "isPublished",
+        "isVerified",
+        "playsCount",
+        "likesCount",
+        "clearsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LevelDraft": {
+      "title": "LevelDraft",
+      "description": "Private cloud-saved draft level in a player's editor.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["Easy", "Medium", "Hard", "Expert"]
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["dawn", "noon", "dusk", "night"]
+        },
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "tiles": {
+          "type": "string",
+          "minLength": 300,
+          "maxLength": 4000
+        },
+        "enemies": {
+          "type": "array"
+        },
+        "isVerified": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "authorId",
+        "title",
+        "description",
+        "difficulty",
+        "theme",
+        "width",
+        "height",
+        "tiles",
+        "enemies",
+        "isVerified",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardScore": {
+      "title": "LeaderboardScore",
+      "description": "Personal best speedrun time and score for a player on a specific level.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "levelId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "playerPhoto": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "bestTimeMs": {
+          "type": "integer"
+        },
+        "bestScore": {
+          "type": "integer"
+        },
+        "coinsCollected": {
+          "type": "integer"
+        },
+        "totalCoins": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "levelId",
+        "playerName",
+        "bestTimeMs",
+        "bestScore",
+        "coinsCollected",
+        "totalCoins",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LevelLike": {
+      "title": "LevelLike",
+      "description": "Atomic upvote marker linking a player to a community level.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "levelId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "levelId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public player profile and career totals."
+    },
+    "/users/{userId}/drafts/{draftId}": {
+      "schema": { "$ref": "#/entities/LevelDraft" },
+      "description": "Private cloud-synced level drafts owned by the user."
+    },
+    "/levels/{levelId}": {
+      "schema": { "$ref": "#/entities/CommunityLevel" },
+      "description": "Published player-created platformer levels."
+    },
+    "/levels/{levelId}/scores/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardScore" },
+      "description": "Per-player leaderboard record on a community level."
+    },
+    "/levels/{levelId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/LevelLike" },
+      "description": "Atomic per-player upvote marker on a community level."
+    },
+    "/campaign_levels/{levelId}/scores/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardScore" },
+      "description": "Per-player leaderboard record on built-in campaign levels."
+    }
+  }
+}

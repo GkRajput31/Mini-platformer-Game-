@@ -1,0 +1,334 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidDifficulty(diff) {
+      return diff in ['Easy', 'Medium', 'Hard', 'Expert'];
+    }
+
+    function isValidTheme(theme) {
+      return theme in ['dawn', 'noon', 'dusk', 'night'];
+    }
+
+    function isValidEnemiesList(enemies) {
+      return enemies is list
+        && enemies.size() <= 60
+        && (
+          enemies.size() == 0
+          || (
+            enemies[0] is map
+            && enemies[0].keys().hasAll(['x', 'y', 'kind'])
+            && enemies[0].keys().hasOnly(['x', 'y', 'kind'])
+            && enemies[0].x is int && enemies[0].x >= 0 && enemies[0].x < 120
+            && enemies[0].y is int && enemies[0].y >= 0 && enemies[0].y < 32
+            && enemies[0].kind in ['patrol', 'jumper', 'flyer', 'turret']
+          )
+        );
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'totalClears', 'levelsPublished', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'totalClears', 'levelsPublished', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 512))
+        && data.totalClears is int && data.totalClears >= 0 && data.totalClears <= 1000000
+        && data.levelsPublished is int && data.levelsPublished >= 0 && data.levelsPublished <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDraft(data) {
+      return data.keys().hasAll(['id', 'authorId', 'title', 'description', 'difficulty', 'theme', 'width', 'height', 'tiles', 'enemies', 'isVerified', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'authorId', 'title', 'description', 'difficulty', 'theme', 'width', 'height', 'tiles', 'enemies', 'isVerified', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.authorId)
+        && data.authorId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 48
+        && data.description is string && data.description.size() <= 200
+        && isValidDifficulty(data.difficulty)
+        && isValidTheme(data.theme)
+        && data.width is int && data.width >= 30 && data.width <= 120
+        && data.height is int && data.height >= 15 && data.height <= 32
+        && data.tiles is string && data.tiles.size() >= 300 && data.tiles.size() <= 4000
+        && data.tiles.size() == data.width * data.height
+        && isValidEnemiesList(data.enemies)
+        && data.isVerified is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityLevel(data) {
+      return data.keys().hasAll(['id', 'authorId', 'authorName', 'title', 'description', 'difficulty', 'theme', 'width', 'height', 'tiles', 'enemies', 'isPublished', 'isVerified', 'playsCount', 'likesCount', 'clearsCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'authorId', 'authorName', 'title', 'description', 'difficulty', 'theme', 'width', 'height', 'tiles', 'enemies', 'isPublished', 'isVerified', 'playsCount', 'likesCount', 'clearsCount', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 40
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 48
+        && data.description is string && data.description.size() <= 200
+        && isValidDifficulty(data.difficulty)
+        && isValidTheme(data.theme)
+        && data.width is int && data.width >= 30 && data.width <= 120
+        && data.height is int && data.height >= 15 && data.height <= 32
+        && data.tiles is string && data.tiles.size() >= 300 && data.tiles.size() <= 4000
+        && data.tiles.size() == data.width * data.height
+        && isValidEnemiesList(data.enemies)
+        && data.isPublished is bool
+        && data.isVerified is bool
+        && data.playsCount is int && data.playsCount >= 0 && data.playsCount <= 100000000
+        && data.likesCount is int && data.likesCount >= 0 && data.likesCount <= 100000000
+        && data.clearsCount is int && data.clearsCount >= 0 && data.clearsCount <= 100000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScore(data, expectedLevelId, expectedUserId) {
+      return data.keys().hasAll(['userId', 'levelId', 'playerName', 'bestTimeMs', 'bestScore', 'coinsCollected', 'totalCoins', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'levelId', 'playerName', 'playerPhoto', 'bestTimeMs', 'bestScore', 'coinsCollected', 'totalCoins', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == expectedUserId
+        && data.userId == request.auth.uid
+        && isValidId(data.levelId)
+        && data.levelId == expectedLevelId
+        && data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 40
+        && (!('playerPhoto' in data) || (data.playerPhoto is string && data.playerPhoto.size() <= 512))
+        && data.bestTimeMs is int && data.bestTimeMs >= 200 && data.bestTimeMs <= 36000000
+        && data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 10000000
+        && data.coinsCollected is int && data.coinsCollected >= 0 && data.coinsCollected <= 10000
+        && data.totalCoins is int && data.totalCoins >= 0 && data.totalCoins <= 10000
+        && data.coinsCollected <= data.totalCoins
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLike(data, expectedLevelId, expectedUserId) {
+      return data.keys().hasAll(['userId', 'levelId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'levelId', 'createdAt'])
+        && isValidId(data.userId)
+        && data.userId == expectedUserId
+        && data.userId == request.auth.uid
+        && isValidId(data.levelId)
+        && data.levelId == expectedLevelId
+        && data.createdAt is timestamp;
+    }
+
+    // 3. Users & Private Drafts
+    match /users/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if existing().totalClears >= 0;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUser(incoming())
+        && incoming().totalClears == 0
+        && incoming().levelsPublished == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt'])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['totalClears', 'updatedAt']) && incoming().totalClears == existing().totalClears + 1) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['levelsPublished', 'updatedAt']) && incoming().levelsPublished == existing().levelsPublished + 1)
+        );
+
+      allow delete: if false;
+
+      match /drafts/{draftId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(draftId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(draftId)
+          && request.auth.uid == userId
+          && isValidDraft(incoming())
+          && incoming().id == draftId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(draftId)
+          && request.auth.uid == userId
+          && isValidDraft(incoming())
+          && incoming().id == existing().id
+          && incoming().authorId == existing().authorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(draftId) && request.auth.uid == userId;
+      }
+    }
+
+    // 4. Community Levels
+    match /levels/{levelId} {
+      allow get: if isValidId(levelId) && existing().isPublished == true;
+      allow list: if existing().isPublished == true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(levelId)
+        && isValidCommunityLevel(incoming())
+        && incoming().id == levelId
+        && incoming().authorId == request.auth.uid
+        && incoming().isPublished == true
+        && incoming().playsCount == 0
+        && incoming().likesCount == 0
+        && incoming().clearsCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(levelId)
+        && isValidCommunityLevel(incoming())
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Author edits level geometry/metadata
+          (
+            existing().authorId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'difficulty', 'theme', 'width', 'height', 'tiles', 'enemies', 'isVerified', 'updatedAt'])
+          ) ||
+          // Action 2: Increment plays counter
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['playsCount', 'updatedAt'])
+            && incoming().playsCount == existing().playsCount + 1
+          ) ||
+          // Action 3: Increment clears counter
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['clearsCount', 'updatedAt'])
+            && incoming().clearsCount == existing().clearsCount + 1
+          ) ||
+          // Action 4: Atomic upvote (+1)
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+            && incoming().likesCount == existing().likesCount + 1
+            && !exists(/databases/$(database)/documents/levels/$(levelId)/likes/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/levels/$(levelId)/likes/$(request.auth.uid))
+          ) ||
+          // Action 5: Atomic un-upvote (-1)
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+            && incoming().likesCount == existing().likesCount - 1
+            && exists(/databases/$(database)/documents/levels/$(levelId)/likes/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/levels/$(levelId)/likes/$(request.auth.uid))
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(levelId)
+        && existing().authorId == request.auth.uid;
+
+      // Subcollection: Community Level Leaderboard Scores
+      match /scores/{userId} {
+        allow get: if isValidId(levelId) && isValidId(userId);
+        allow list: if existing().bestTimeMs >= 200;
+
+        allow create: if isVerifiedUser()
+          && isValidId(levelId)
+          && isValidId(userId)
+          && isValidScore(incoming(), levelId, userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/levels/$(levelId));
+
+        allow update: if isVerifiedUser()
+          && isValidId(levelId)
+          && isValidId(userId)
+          && isValidScore(incoming(), levelId, userId)
+          && incoming().userId == existing().userId
+          && incoming().levelId == existing().levelId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['playerName', 'playerPhoto', 'bestTimeMs', 'bestScore', 'coinsCollected', 'totalCoins', 'updatedAt']);
+
+        allow delete: if false;
+      }
+
+      // Subcollection: Atomic Likes
+      match /likes/{userId} {
+        allow get: if isSignedIn() && isValidId(levelId) && isValidId(userId) && request.auth.uid == userId;
+        allow list: if false;
+
+        allow create: if isVerifiedUser()
+          && isValidId(levelId)
+          && isValidId(userId)
+          && isValidLike(incoming(), levelId, userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/levels/$(levelId))
+          && getAfter(/databases/$(database)/documents/levels/$(levelId)).data.likesCount == get(/databases/$(database)/documents/levels/$(levelId)).data.likesCount + 1;
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(levelId)
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && getAfter(/databases/$(database)/documents/levels/$(levelId)).data.likesCount == get(/databases/$(database)/documents/levels/$(levelId)).data.likesCount - 1;
+      }
+    }
+
+    // 5. Campaign Level Leaderboards
+    match /campaign_levels/{levelId}/scores/{userId} {
+      allow get: if isValidId(levelId) && isValidId(userId) && levelId in ['campaign_1', 'campaign_2', 'campaign_3', 'campaign_4'];
+      allow list: if levelId in ['campaign_1', 'campaign_2', 'campaign_3', 'campaign_4'] && existing().bestTimeMs >= 200;
+
+      allow create: if isVerifiedUser()
+        && isValidId(levelId)
+        && isValidId(userId)
+        && levelId in ['campaign_1', 'campaign_2', 'campaign_3', 'campaign_4']
+        && isValidScore(incoming(), levelId, userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(levelId)
+        && isValidId(userId)
+        && levelId in ['campaign_1', 'campaign_2', 'campaign_3', 'campaign_4']
+        && isValidScore(incoming(), levelId, userId)
+        && incoming().userId == existing().userId
+        && incoming().levelId == existing().levelId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['playerName', 'playerPhoto', 'bestTimeMs', 'bestScore', 'coinsCollected', 'totalCoins', 'updatedAt']);
+
+      allow delete: if false;
+    }
+  }
+}
